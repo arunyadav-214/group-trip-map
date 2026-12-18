@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group trip map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0f1412);--ink:light-dark(#17201b,#e7ece8);--mute:light-dark(#5b665f,#9aa6a0);--land:light-dark(#e6ecdd,#18211c);--road:light-dark(#cdd5c5,#2c3832);--line:light-dark(#dde3d6,#26302b);--card:light-dark(#ffffff,#161d19);--route:light-dark(#1f6feb,#5a96ff);--warn:light-dark(#d9381e,#ff6b4f);--ok:light-dark(#2f6f3e,#7cc98c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:22px 0 14px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.sub{color:var(--mute);margin-top:6px}
+.clock{font-family:"Inter Tight",sans-serif;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.clock small{display:block;font:500 13px Inter,sans-serif;color:var(--mute);text-align:right}
+</style>
+<header class="top"><div class="wrap">
+  <div>
+    <h1>Group trip: Jacksonville to Atlanta</h1>
+    <div class="sub" id="sub">108 mi · everyone on one map · demo with simulated vehicles</div>
+  </div>
+  <div class="clock"><small>Trip clock</small><span id="clock">9:00 AM</span></div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.mapcard{position:relative;background:var(--land);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.mapbox{overflow-x:auto}
+#map{display:block;width:100%;min-width:640px;height:auto}
+#map .town{fill:var(--ink);font:600 17px Inter,sans-serif}
+#map .small{fill:var(--mute);font:600 13px Inter,sans-serif;letter-spacing:.04em}
+#map .halo{paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round}
+#map .tag{fill:var(--ink);font:600 16px Inter,sans-serif}
+#map .ini{fill:#fff;font:700 13px Inter,sans-serif;text-anchor:middle;dominant-baseline:central}
+.toast{position:absolute;left:14px;right:14px;top:14px;padding:12px 16px;border-radius:12px;background:var(--warn);color:#fff;font-weight:600;transform:translateY(-140%);transition:transform .3s}
+.toast.show{transform:none}
+.toast.info{background:var(--route)}.toast.ok{background:var(--ok);color:var(--bg)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);background:var(--card)}
+#play{background:var(--route);color:#fff;border-color:transparent;font-weight:600;min-width:110px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:52px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{font-size:13px;color:var(--mute)}
+.demo{font-size:13px;color:var(--mute);padding:8px 14px 0}
+</style>
+<main class="wrap main">
+  <section>
+    <div class="mapcard">
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="mapbox">
+      <svg id="map" viewBox="0 0 1000 520" role="img" aria-label="Schematic route map from Jacksonville, Alabama to Atlanta, Georgia with each friend's vehicle">
+        <rect width="1000" height="520" fill="var(--land)"/>
+        <path d="M0 430 C 200 400, 320 470, 520 430 S 820 470, 1000 440" fill="none" stroke="light-dark(#b9d3e6,#1f3a4a)" stroke-width="14"/>
+        <g stroke="var(--road)" stroke-width="5" fill="none" stroke-linecap="round">
+          <path d="M60 40 L230 225 L260 500"/><path d="M360 245 L420 60"/><path d="M490 275 L470 500"/>
+          <path d="M610 295 L660 80"/><path d="M730 318 L700 500"/><path d="M880 380 L960 120"/><path d="M880 380 L980 470"/><path d="M40 300 L230 225"/>
+        </g>
+        <line x1="470" y1="0" x2="470" y2="520" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 8" opacity=".6"/>
+        <text x="455" y="32" text-anchor="end" class="small">ALABAMA</text>
+        <text x="485" y="32" class="small">GEORGIA</text>
+        <polyline id="casing" fill="none" stroke="var(--land)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="route" fill="none" stroke="var(--route)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+        <g id="towns"></g>
+        <g id="veh"></g>
+      </svg>
+      </div>
+      <div class="ctrl">
+        <button id="play" type="button">Start trip</button>
+        <button id="restart" type="button">Restart</button>
+        <div class="seg" role="group" aria-label="Simulation speed" id="speed">
+          <button type="button" data-r="1">1×</button><button type="button" data-r="5">5×</button><button type="button" data-r="15">15×</button>
+        </div>
+        <span class="hint">1× = one trip minute per second</span>
+      </div>
+    </div>
+    <p class="demo">Schematic map, not to scale. Friends, speeds and positions are simulated for this demo.</p>
+  </section>
+
+<style>
+.side{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.side h2{font-size:24px;margin-bottom:12px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#list li{border:1px solid var(--line);border-radius:12px;padding:12px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.who{display:flex;gap:10px;align-items:center;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.type{color:var(--mute);font-weight:500}
+.st{font-size:14px;font-weight:600}
+.st.warn{color:var(--warn)}.st.ok{color:var(--ok)}.st.lead{color:var(--route)}
+.bar{height:6px;border-radius:3px;background:var(--line);margin:10px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.meta{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.acts button{min-height:44px;padding:0 12px;font-size:14px}
+#add{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:16px}
+#add input,#add select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+#add label{grid-column:1/-1;font-weight:600}
+@media(max-width:420px){#add{grid-template-columns:minmax(0,1fr) auto}#add button{grid-column:1/-1}}
+</style>
+  <aside class="side">
+    <h2>Your group</h2>
+    <ul id="list"></ul>
+    <form id="add" autocomplete="off">
+      <label for="fname">Add a friend to the trip</label>
+      <input id="fname" maxlength="18" placeholder="Name" required>
+      <select id="ftype" aria-label="Vehicle"><option value="car">Car</option><option value="van">Van</option><option value="motorbike">Motorbike</option><option value="bus">Bus</option><option value="truck">Truck</option></select>
+      <button type="submit">Add</button>
+    </form>
+  </aside>
+</main>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:24px;margin-bottom:40px}
+@media(max-width:860px){.lower{grid-template-columns:minmax(0,1fr)}}
+.lower h2{font-size:24px;margin-bottom:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+#alerts{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
+#alerts li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+#alerts time{color:var(--mute);font-size:14px;flex:none;width:68px;font-variant-numeric:tabular-nums}
+#alerts .warn{color:var(--warn);font-weight:600}
+.empty{color:var(--mute)}
+.thr{display:flex;gap:12px;align-items:center;margin:4px 0 20px}
+.thr input{flex:1;accent-color:var(--route);min-height:44px}
+.thr output{font-weight:700;width:64px;text-align:right}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;counter-increment:s}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--route);color:#fff;display:grid;place-items:center;font-weight:700}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:15px}
+</style>
+<section class="wrap lower">
+  <div class="panel">
+    <h2>Lost-the-group alerts</h2>
+    <div class="thr">
+      <label for="thr">Alert when someone is more than</label>
+      <input type="range" id="thr" min="5" max="30" step="5" value="10">
+      <output id="thrv" for="thr">10 min</output>
+    </div>
+    <ul id="alerts"><li class="empty">No alerts yet. Start the trip, then press “Wrong turn” on a friend.</li></ul>
+  </div>
+  <div class="panel">
+    <h2>Making it a real app</h2>
+    <ol class="steps">
+      <li><div><b>Read each phone's GPS</b><span>A phone app (or a web app with location permission) sends its position every few seconds. This demo simulates that part.</span></div></li>
+      <li><div><b>Share one trip room</b><span>A small server, such as Firebase or a WebSocket backend, passes each position to everyone who joined with the trip code.</span></div></li>
+      <li><div><b>Check the route and alert</b><span>The app compares each vehicle to the route and the leader, sends the lost-the-group alerts, and stops sharing when everyone arrives.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<script>
+{
+const MILES=108,START=9*60;
+const R=[[110,100],[160,185],[230,225],[360,245],[490,275],[610,295],[730,318],[880,380]];
+const TOWNS=[["Jacksonville, AL",0,-18,"middle"],["Anniston",1,-16,"end"],["Oxford",2,30,"middle"],["Heflin",3,-18,"middle"],["Tallapoosa",4,32,"middle"],["Villa Rica",5,-18,"middle"],["Douglasville",6,-18,"middle"],["Atlanta, GA",7,34,"middle"]];
+const COLORS=["#1f6feb","#e8590c","#c2255c","#0c8599","#7048e8","#e67700","#a61e4d","#1864ab"];
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const seg=[];let tot=0;
+for(let i=1;i<R.length;i++){const dx=R[i][0]-R[i-1][0],dy=R[i][1]-R[i-1][1],l=Math.hypot(dx,dy);seg.push({a:R[i-1],dx,dy,l,s:tot});tot+=l}
+const PPM=tot/MILES;
+function at(m){const p=Math.max(0,Math.min(tot,m*PPM));for(const g of seg){if(p<=g.s+g.l||g===seg[seg.length-1]){const f=(p-g.s)/g.l;return{x:g.a[0]+g.dx*f,y:g.a[1]+g.dy*f,nx:-g.dy/g.l,ny:g.dx/g.l}}}}
+const pts=R.map(p=>p.join(",")).join(" ");
+$("route").setAttribute("points",pts);$("casing").setAttribute("points",pts);
+$("towns").innerHTML=TOWNS.map(([n,i,dy,a])=>`<circle cx="${R[i][0]}" cy="${R[i][1]}" r="${i===0||i===7?8:5}" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><text x="${R[i][0]+(a==="end"?-12:0)}" y="${R[i][1]+dy}" text-anchor="${a}" class="town halo">${esc(n)}</text>`).join("");
+
+const fmt=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mi=m%60,ap=h>=12?"PM":"AM";h=h%12||12;return `${h}:${String(mi).padStart(2,"0")} ${ap}`};
+const mk=(id,name,type,speed,d)=>({id,name,type,speed,d,off:0,st:"on",dir:1,ph:Math.random()*6,arr:null,fb:false,fo:false});
+const fresh=()=>({t:0,rate:5,thr:10,playing:false,done:false,next:4,alerts:[],v:[mk(0,"Arun","car",66,0.9),mk(1,"Sam","van",60,0.6),mk(2,"Priya","car",64,0.3),mk(3,"Leo","motorbike",70,0)]});
+let S;
+
+let toastT;
+function alertMsg(text,kind){S.alerts.unshift({t:S.t,text,kind});S.alerts.length=Math.min(S.alerts.length,40);const el=$("toast");el.textContent=text;el.className="toast show "+(kind==="warn"?"":kind);clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),3800);drawAlerts()}
+const label=v=>`${v.name}'s ${v.type}`;
+
+function step(m){
+  S.t+=m;
+  for(const v of S.v){
+    if(v.arr!=null)continue;
+    const mph=v.speed*(1+0.08*Math.sin(S.t/7+v.ph)),mi=mph*m/60;
+    if(v.st==="off"){v.d+=mi*.3;v.off+=mi*.6;if(v.off>=2.5)v.st="back";if(!v.fo&&v.off>.3){v.fo=true;alertMsg(`${label(v)} took a different turn and left the route.`,"warn")}}
+    else if(v.st==="back"){v.d+=mi*.3;v.off-=mi*.6;if(v.off<=0){v.off=0;v.st="on";v.fo=false;alertMsg(`${label(v)} is back on the route.`,"info")}}
+    else v.d+=mi;
+    if(v.d>=MILES){v.d=MILES;v.off=0;v.st="on";v.arr=S.t;alertMsg(`${label(v)} arrived in Atlanta.`,"ok")}
+  }
+  const lead=Math.max(...S.v.map(v=>v.d));
+  for(const v of S.v){
+    if(v.arr!=null){v.fb=false;continue}
+    const gap=(lead-v.d)/v.speed*60;
+    if(gap>S.thr&&!v.fb){v.fb=true;alertMsg(`${label(v)} is ${Math.round(gap)} min behind the group.`,"warn")}
+    else if(v.fb&&gap<S.thr*.7){v.fb=false;alertMsg(`${label(v)} caught up with the group.`,"info")}
+  }
+  if(S.v.length&&S.v.every(v=>v.arr!=null)&&!S.done){S.done=true;S.playing=false;alertMsg("Everyone arrived. Location sharing ended for the whole group.","ok")}
+}
+
+const nodes=new Map();
+function drawMap(){
+  const g=$("veh"),ids=new Set(S.v.map(v=>v.id));
+  for(const [id,n] of nodes)if(!ids.has(id)){n.g.remove();nodes.delete(id)}
+  S.v.forEach((v,i)=>{
+    let n=nodes.get(v.id);
+    if(!n){n={g:document.createElementNS(NS,"g")};n.g.innerHTML=`<line stroke-width="3" stroke-dasharray="4 5"/><circle r="14" stroke="#fff" stroke-width="3"/><text class="ini"></text><text class="tag halo" text-anchor="middle"></text>`;[n.ln,n.c,n.i,n.t]=n.g.children;g.appendChild(n.g);nodes.set(v.id,n)}
+    const col=COLORS[v.id%COLORS.length],p=at(v.d),o=v.off*PPM*3*v.dir,x=p.x+p.nx*o,y=p.y+p.ny*o;
+    n.c.setAttribute("fill",col);n.c.setAttribute("cx",x);n.c.setAttribute("cy",y);
+    n.i.setAttribute("x",x);n.i.setAttribute("y",y);n.i.textContent=v.name[0].toUpperCase();
+    n.ln.setAttribute("stroke",col);n.ln.setAttribute("x1",p.x);n.ln.setAttribute("y1",p.y);n.ln.setAttribute("x2",x);n.ln.setAttribute("y2",y);n.ln.style.display=v.off>0?"":"none";
+    const up=i%2===0;n.t.setAttribute("x",x);n.t.setAttribute("y",up?y-24:y+36);n.t.textContent=`${v.name} · ${v.type}`;
+  });
+}
+
+function drawList(){
+  const lead=Math.max(...S.v.map(v=>v.d),0);
+  const rows=[...S.v].sort((a,b)=>b.d-a.d);
+  $("list").innerHTML=rows.map(v=>{
+    const col=COLORS[v.id%COLORS.length],gap=(lead-v.d)/v.speed*60;
+    let st,cls;
+    if(v.arr!=null){st="Arrived";cls="ok"}
+    else if(v.st!=="on"){st=v.st==="off"?"Off route":"Rerouting back";cls="warn"}
+    else if(gap<.5){st="Leading";cls="lead"}
+    else{st=`${Math.round(gap)} min behind`;cls=gap>S.thr?"warn":""}
+    const eta=v.arr!=null?`Arrived ${fmt(START+v.arr)}`:`ETA ${fmt(START+S.t+(MILES-v.d)/v.speed*60+v.off/v.speed*120)}`;
+    return `<li><div class="row"><span class="who"><span class="dot" style="background:${col}"></span>${esc(v.name)} <span class="type">${esc(v.type)}</span></span><span class="st ${cls}">${st}</span></div>
+<div class="bar"><i style="width:${(v.d/MILES*100).toFixed(1)}%;background:${col}"></i></div>
+<div class="meta">${eta} · ${Math.max(0,MILES-v.d).toFixed(0)} mi to go</div>
+<div class="acts"><button type="button" data-w="${v.id}" ${v.arr!=null||v.st!=="on"?"disabled":""}>Wrong turn</button><button type="button" data-x="${v.id}">Remove</button></div></li>`}).join("")||`<li class="empty">No one in the trip yet. Add a friend below.</li>`;
+}
+
+function drawAlerts(){
+  $("alerts").innerHTML=S.alerts.length?S.alerts.map(a=>`<li><time>${fmt(START+a.t)}</time><span class="${a.kind==="warn"?"warn":""}">${esc(a.text)}</span></li>`).join(""):`<li class="empty">No alerts yet. Start the trip, then press “Wrong turn” on a friend.</li>`;
+}
+
+function drawCtrl(){
+  $("play").textContent=S.playing?"Pause":S.done?"Trip over":S.t>0?"Resume":"Start trip";
+  $("play").disabled=S.done;
+  for(const b of $("speed").children)b.setAttribute("aria-pressed",String(+b.dataset.r===S.rate));
+  $("thr").value=S.thr;$("thrv").textContent=S.thr+" min";
+  $("clock").textContent=fmt(START+S.t);
+  $("sub").textContent=`108 mi · ${S.v.length} vehicle${S.v.length===1?"":"s"} on one map · demo with simulated vehicles`;
+}
+
+let last=0,acc=0;
+function loop(ts){
+  const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;
+  if(S.playing)step(dt*S.rate);
+  drawMap();
+  acc+=dt;if(acc>.25){acc=0;drawList();drawCtrl()}
+  requestAnimationFrame(loop);
+}
+
+$("play").addEventListener("click",()=>{if(!S.done){S.playing=!S.playing;drawCtrl()}});
+$("restart").addEventListener("click",()=>{const r=S.rate,th=S.thr,keep=S.v.map(v=>[v.id,v.name,v.type,v.speed]);S=fresh();S.rate=r;S.thr=th;S.v=keep.map(([id,n,t,sp],i)=>mk(id,n,t,sp,(keep.length-1-i)*.3));S.next=Math.max(4,...keep.map(k=>k[0]+1));drawAlerts();drawList();drawCtrl()});
+$("speed").addEventListener("click",e=>{const r=e.target.closest("button")?.dataset.r;if(r){S.rate=+r;drawCtrl()}});
+$("thr").addEventListener("input",e=>{S.thr=+e.target.value;$("thrv").textContent=S.thr+" min"});
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.w!=null){const v=S.v.find(v=>v.id===+b.dataset.w);if(v&&v.arr==null&&v.st==="on"){v.st="off";v.dir=Math.random()<.5?-1:1;if(!S.playing&&!S.done)S.playing=true}}
+  if(b.dataset.x!=null){S.v=S.v.filter(v=>v.id!==+b.dataset.x)}
+  drawList();drawCtrl();
+});
+$("add").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("fname").value.trim();if(!name)return;
+  if(S.v.length>=8){alertMsg("This demo holds up to 8 vehicles.","info");return}
+  const d=S.v.length?Math.min(...S.v.map(v=>v.d)):0;
+  const v=mk(S.next++,name,$("ftype").value,58+Math.round(Math.random()*12),d);
+  S.v.push(v);S.done=false;
+  alertMsg(`${label(v)} joined the trip.`,"info");
+  $("fname").value="";drawList();drawCtrl();
+});
+
+function start(data){
+  S=data&&data.v?data:fresh();S.playing=false;
+  drawAlerts();drawList();drawCtrl();requestAnimationFrame(loop);
+}
+start({});
+}
+</script>
+</body>
+</html>
